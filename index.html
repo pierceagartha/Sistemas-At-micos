@@ -118,6 +118,14 @@ details p{margin:10px 0 0;color:var(--mut);font-size:13.5px;line-height:1.8}deta
 .tabs button.on{background:var(--fg);color:var(--bg)}
 .side-brand,.tabs .side-theme,.tabs .side-guide{display:none}
 .wrap{width:100%}
+.bigpct{font:400 clamp(96px,30vw,150px)/.9 var(--serif);letter-spacing:-.05em;margin:6px 0 4px}.bigpct span{font-size:.4em;letter-spacing:0;margin-left:2px;color:var(--mut)}
+.tug{display:flex;height:16px;border:1px solid var(--fg)}.tug .p{background:var(--fg);display:block}.tug .c{display:block;background:repeating-linear-gradient(45deg,transparent,transparent 3px,var(--fg) 3px,var(--fg) 4px)}
+.pc2{font:400 34px/1 var(--serif);letter-spacing:-.02em}
+.lrow{display:flex;align-items:center;gap:14px;width:100%;text-align:left;background:transparent;border:0;border-bottom:1px solid var(--hair);color:var(--fg);padding:16px 0;margin:0;cursor:pointer;font:400 22px/1.2 var(--serif)}
+.lrow:last-of-type{border-bottom:0}.lrow small{display:block;font:400 13px var(--sans);color:var(--mut);margin-top:3px}
+.lvr{display:flex;gap:10px;align-items:flex-start;justify-content:space-between}
+.lvr .acts{flex:none;flex-wrap:nowrap}
+textarea.lvn{font:500 11px/1.4 var(--mono)!important;letter-spacing:.14em;text-transform:uppercase;padding:8px 0 8px!important;min-height:0!important;flex:1}
 body::after{content:'';position:fixed;left:0;right:0;bottom:0;height:100px;background:linear-gradient(to bottom,transparent,var(--bg) 72%);pointer-events:none;z-index:5}
 .tabs{z-index:10}
 @media(min-width:900px){body::after{display:none}.blk,.chart{padding:30px 30px 18px}}
@@ -186,11 +194,13 @@ const ago=n=>{const d=new Date();d.setDate(d.getDate()-n);return dstr(d)};
 const CK='<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',XK='<svg viewBox="0 0 24 24"><path d="M7 7l10 10M17 7L7 17"/></svg>';
 let S;try{S=JSON.parse(localStorage.getItem('sa')||'null')}catch(e){}
 S=S||{habits:[]};
-function initF(){S.habits=S.habits||[];S.focus=S.focus||{};const f=S.focus;f.audit=f.audit||[];f.goals=f.goals||[];f.min=f.min||{};f.goal=f.goal||60;f.tdone=f.tdone||{};f.ess=f.ess||[];f.cutlog=f.cutlog||{};f.blocks=f.blocks||[];
+const SUGL=[['Algum dia','Seu grande sonho. Seja concreto e mensurável.'],['Em 5 anos',''],['Este ano',''],['Este mês',''],['Esta semana',''],['Hoje','O que fazer hoje']];
+function initF(){S.habits=S.habits||[];S.focus=S.focus||{};const f=S.focus;f.audit=f.audit||[];f.goals=f.goals||[];f.min=f.min||{};f.goal=f.goal||60;f.tdone=f.tdone||{};f.ess=f.ess||[];f.cutlog=f.cutlog||{};f.blocks=f.blocks||[];f.ident=f.ident||[];
  f.audit.forEach(a=>{if(a.lv===undefined)a.lv=a.top?1:0});
  const o=f.one;if(o&&o.date===today()&&o.text&&!o.src&&!f.audit.some(a=>a.lv===2)){f.audit.push({id:'m'+Date.now(),t:o.text,lv:2,done:!!o.done,doneOn:o.done?today():undefined})}
  delete f.one;delete f.step;
- if(f.cascade){if(!f.goals.length&&Object.values(f.cascade).some(v=>v&&String(v).trim()))f.goals.push({id:'g'+Date.now(),title:'Minha meta',c:{...f.cascade},focus:true});delete f.cascade}}
+ if(f.cascade){if(!f.goals.length&&Object.values(f.cascade).some(v=>v&&String(v).trim()))f.goals.push({id:'g'+Date.now(),title:'Minha meta',c:{...f.cascade},focus:true});delete f.cascade}
+ f.goals.forEach(g=>{if(!g.levels){const c=g.c||{},k=['dream','five','year','month','week','today'];g.mode='sug';g.levels=SUGL.map((l,i)=>({label:l[0],text:c[k[i]]||''}));delete g.c}})}
 initF();
 const save=()=>{try{localStorage.setItem('sa',JSON.stringify(S))}catch(e){}};
 const FS=()=>S.focus;
@@ -304,13 +314,13 @@ const KIND={one:'Única coisa',free:'Livre',plan:'Planejar',other:'Outro'};
 const tmin=t=>{const [h,m]=t.split(':').map(Number);return h*60+m};
 const fdur=m=>m>=60?(Math.floor(m/60)+'h'+(m%60?String(m%60).padStart(2,'0'):'')):m+' min';
 const dayBlocks=d=>FS().blocks.filter(b=>b.date===d).sort((x,y)=>tmin(x.start)-tmin(y.start));
-function oneBlock(){const p=principal(),F=FS(),sug=goalsSorted().filter(g=>(g.c.today||'').trim()).slice(0,3);
+function oneBlock(){const p=principal(),F=FS(),sug=goalsSorted().filter(g=>stepText(g)).slice(0,3);
  let b;
  if(p)b=`<div class="row"><h2 class="one-t">${esc(p.t)}</h2><button class="chk ${p.done?'done':''}" style="width:48px;height:48px" onclick="toggleTask('${p.id}')" aria-label="Concluir">${CK}</button></div>
   ${p.step?`<p class="meta" style="margin:8px 0 0">Menor passo: <b>${esc(p.step)}</b></p>`:''}
   <div class="opts" style="margin-top:8px"><button class="link" style="margin:0" onclick="setStepP('${p.id}')">${p.step?'editar passo':'+ menor passo'}</button><button class="link" style="margin:0" onclick="setLv('${p.id}',1)">trocar</button><button class="link" style="margin:0" onclick="delTask('${p.id}')">apagar</button></div>`;
  else b=`<p class="meta" style="margin:0">Qual a única coisa que, feita hoje, deixa o resto mais fácil?</p>
-  ${sug.length?`<div class="th" style="margin:14px 0 6px">Das suas metas</div>`+sug.map(g=>`<button class="pick-row" style="margin:0 0 6px;font-size:18px" onclick="fromGoal('${g.id}')"><span class="ck"></span><span>${esc(g.c.today)}<small>${esc(g.title||'Meta')}</small></span></button>`).join(''):''}
+  ${sug.length?`<div class="th" style="margin:14px 0 6px">Das suas metas</div>`+sug.map(g=>`<button class="pick-row" style="margin:0 0 6px;font-size:18px" onclick="fromGoal('${g.id}')"><span class="ck"></span><span>${esc(stepText(g))}<small>${esc(g.title||'Meta')}</small></span></button>`).join(''):''}
   <div class="addrow" style="margin-top:6px"><textarea id="oneIn" rows="1" placeholder="${sug.length?'Ou escreva outra':'Escreva aqui'}" autocomplete="off" onkeydown="if(event.key==='Enter')addPrincipal()"></textarea><button class="plus" onclick="addPrincipal()" aria-label="Definir">+</button></div>
   <p class="meta" style="margin:8px 0 0">Ou toque em ⋯ numa tarefa abaixo e escolha "Tornar principal".</p>`;
  return `<div class="one ${p&&p.done?'done':''}"><div class="kind">Única coisa de hoje</div>${b}</div>`}
@@ -417,30 +427,46 @@ function vAgenda(){const t0=today(),D=ad,A=FS().audit,m0=mon(D),days=[];for(let 
 
 // ====== METAS
 const goalsSorted=()=>[...FS().goals].sort((a,b)=>(b.focus?1:0)-(a.focus?1:0));
-function goalNew(){const g={id:'g'+Date.now(),title:'',c:{},focus:false};FS().goals.push(g);gid=g.id;save();render();window.scrollTo(0,0)}
-function goalOpen(id){gid=id;render();window.scrollTo(0,0)}
-function goalBack(){gid=null;render()}
-function setG(k,v){const g=FS().goals.find(x=>x.id===gid);if(k==='title')g.title=v;else g.c[k]=v;save()}
-function goalFocus(){const g=FS().goals.find(x=>x.id===gid),on=!g.focus;FS().goals.forEach(x=>x.focus=false);g.focus=on;save();render()}
-async function goalDel(){if(await dlg({title:'Apagar esta meta?',text:'A cascata dela será apagada.',ok:'Apagar'})){FS().goals=FS().goals.filter(x=>x.id!==gid);gid=null;save();render()}}
-function fromGoal(id){const g=FS().goals.find(x=>x.id===id),t=((g&&g.c.today)||'').trim();if(!t){dlg({title:'Falta escrever',text:'Preencha o nível "Hoje" dessa meta antes de usar.',cancel:null});return}demote('now');FS().audit.push({id:Date.now()+'',t,lv:2,done:false});save();go('hoje')}
+const stepText=g=>{const L=g.levels||[];return ((L[L.length-1]||{}).text||'').trim()};
+let gnew=false,iid=null;
+const curG=()=>FS().goals.find(x=>x.id===gid);
+function goalStart(){gnew=true;render();window.scrollTo(0,0)}
+function goalNew(mode){const g={id:'g'+Date.now(),title:'',mode,focus:false,levels:mode==='sug'?SUGL.map(l=>({label:l[0],text:''})):[{label:'',text:''},{label:'Hoje',text:''}]};FS().goals.push(g);gid=g.id;gnew=false;save();render();window.scrollTo(0,0)}
+function goalOpen(id){gid=id;gnew=false;render();window.scrollTo(0,0)}
+function goalBack(){gid=null;gnew=false;render()}
+function setG(k,v){curG().title=v;save()}
+function setLvl(i,k,v){curG().levels[i][k]=v;save()}
+function lvlAdd(){const L=curG().levels,n={label:'',text:''};if(L.length>=2)L.splice(L.length-1,0,n);else L.push(n);save();render()}
+function lvlMove(i,d){const L=curG().levels,j=i+d;if(j<0||j>=L.length)return;[L[i],L[j]]=[L[j],L[i]];save();render()}
+async function lvlDel(i){const L=curG().levels;if(L.length<=1){dlg({title:'Mantenha pelo menos um nível',cancel:null});return}const empty=!L[i].text.trim()&&!L[i].label.trim();if(empty||await dlg({title:'Remover este nível?',text:'O que está escrito nele será apagado.',ok:'Remover'})){L.splice(i,1);save();render()}}
+async function goalCustomize(){if(await dlg({title:'Personalizar esta trilha?',text:'Você poderá renomear, reordenar, adicionar e remover níveis. O que já escreveu continua aqui.',ok:'Personalizar'})){curG().mode='custom';save();render()}}
+function goalFocus(){const g=curG(),on=!g.focus;FS().goals.forEach(x=>x.focus=false);g.focus=on;save();render()}
+async function goalDel(){if(await dlg({title:'Apagar esta meta?',text:'Os níveis dela serão apagados.',ok:'Apagar'})){FS().goals=FS().goals.filter(x=>x.id!==gid);gid=null;save();render()}}
+function fromGoal(id){const g=FS().goals.find(x=>x.id===id),t=g?stepText(g):'';if(!t){dlg({title:'Falta escrever',text:'Preencha o último nível (o passo de hoje) dessa meta antes de usar.',cancel:null});return}demote('now');FS().audit.push({id:Date.now()+'',t,lv:2,done:false});save();go('hoje')}
 function metasBody(){const F=FS();
- if(!gid){let h=`<p class="lead">Poucas metas, escolhidas de propósito. Cada uma tem uma cascata do sonho até hoje, e o passo de "Hoje" de cada uma vira sugestão para a sua única coisa.</p><button class="btn" onclick="goalNew()">Nova meta</button>`;
+ if(!gid&&gnew)return `<button class="link" style="margin:0 0 20px" onclick="goalBack()">← Minhas metas</button><h2 style="font:400 32px/1.1 var(--serif);margin:0 0 8px">Como montar esta meta?</h2><p class="lead" style="margin-bottom:18px">Escolha o formato. Você pode personalizar depois.</p>
+  <button class="pick-row" onclick="goalNew('sug')"><span class="ck"></span><span>Estrutura sugerida<small>Do grande sonho até hoje: algum dia, 5 anos, este ano, este mês, esta semana e hoje. Todos os níveis são opcionais.</small></span></button>
+  <button class="pick-row" onclick="goalNew('custom')"><span class="ck"></span><span>Totalmente personalizada<small>Você cria os níveis e os nomes: 2 anos, fim do semestre, 6 meses, o que fizer sentido.</small></span></button>`;
+ if(!gid){let h=`<p class="lead">Poucas metas, escolhidas de propósito. Cada uma tem uma trilha do sonho até hoje, e o último nível de cada uma vira sugestão para a sua única coisa.</p><button class="btn" onclick="goalStart()">Nova meta</button>`;
   const gs=goalsSorted();
-  if(gs.length)h+=sh('Suas metas',gs.length)+gs.map(g=>`<button class="pick-row" style="border-width:0 0 1px;margin:0;padding:16px 0" onclick="goalOpen('${g.id}')"><span style="flex:1">${esc(g.title||'Sem título')}${g.focus?'<span class="tag">em foco</span>':''}<small>${g.c.today?'Hoje: '+esc(g.c.today):'Sem passo para hoje'}</small></span><span class="vd">Abrir</span></button>`).join('');
+  if(gs.length)h+=sh('Suas metas',gs.length)+gs.map(g=>`<button class="lrow" onclick="goalOpen('${g.id}')"><span style="flex:1;min-width:0">${esc(g.title||'Sem título')}${g.focus?'<span class="tag">em foco</span>':''}<small>${stepText(g)?esc(g.levels[g.levels.length-1].label||'Hoje')+': '+esc(stepText(g)):'Sem passo para hoje'}</small></span><span class="vd">Abrir</span></button>`).join('');
   if(gs.length>3)h+=`<p class="meta" style="margin:14px 0 0">Você tem ${gs.length} metas. Poucas metas, mais foco: considere marcar uma como "em foco".</p>`;
   return h}
- const g=F.goals.find(x=>x.id===gid);if(!g){gid=null;return metasBody()}
- const lv=[['dream','Algum dia','Seu grande sonho. Seja concreto e mensurável.',CG[0]],['five','Em 5 anos','',CG[1]],['year','Este ano','',CG[2]],['month','Este mês','',CG[3]],['week','Esta semana','',CG[4]],['today','Hoje','O que fazer hoje',CG[5]]];
+ const g=curG();if(!g){gid=null;return metasBody()}
+ const L=g.levels,custom=g.mode==='custom',lastLab=(L[L.length-1]||{}).label||'Hoje';
+ const lad=L.map((l,i)=>{const last=i===L.length-1;
+  if(!custom){const hint=SUGL[i]?SUGL[i][1]:'';return `<div class="field ${last?'last':''}"><label>${esc(l.label)}</label><small>${hint?hint+(last?'':' ')+(last?'':'Opcional.'):'Opcional.'}</small><textarea rows="1" placeholder="${esc(CG[i]||'')}" oninput="setLvl(${i},'text',this.value)" autocomplete="off">${esc(l.text)}</textarea></div>`}
+  return `<div class="field ${last?'last':''}"><div class="lvr"><textarea class="lvn" rows="1" placeholder="${esc(px(['Em 2 anos','Fim do semestre','Em 6 meses'],i))}" oninput="setLvl(${i},'label',this.value)" autocomplete="off">${esc(l.label)}</textarea><div class="acts"><button class="mini q" onclick="lvlMove(${i},-1)" aria-label="Subir" ${i===0?'disabled':''}>↑</button><button class="mini q" onclick="lvlMove(${i},1)" aria-label="Descer" ${last?'disabled':''}>↓</button><button class="mini q" onclick="lvlDel(${i})" aria-label="Remover">×</button></div></div><textarea rows="1" placeholder="O que acontece neste nível?" oninput="setLvl(${i},'text',this.value)" autocomplete="off">${esc(l.text)}</textarea></div>`}).join('');
  return `<button class="link" style="margin:0 0 20px" onclick="goalBack()">← Minhas metas</button>
   <div class="field" style="padding-top:0"><label>Nome da meta<small>Ex.: Carreira, Saúde, Relacionamento.</small></label><textarea rows="1" placeholder="${px(['Carreira','Saúde','Estudos'])}" oninput="setG('title',this.value)" autocomplete="off">${esc(g.title)}</textarea></div>
   <div class="opts" style="margin:14px 0 4px"><button class="mini ${g.focus?'fill':''}" onclick="goalFocus()">${g.focus?'Em foco':'Marcar como em foco'}</button></div>
-  <p class="meta" style="margin:16px 0 0">Desça do sonho até hoje. Em cada nível pergunte: qual a única coisa que devo fazer?</p><div class="ladder">`+
-  lv.map(([k,l,hint,ph],i)=>`<div class="field ${i===5?'last':''}"><label>${l}</label>${hint?`<small>${hint}</small>`:''}<textarea rows="1" placeholder="${esc(ph)}" oninput="setG('${k}',this.value)" autocomplete="off">${esc(g.c[k]||'')}</textarea></div>`).join('')+
-  `</div><div style="height:26px"></div><button class="btn" onclick="fromGoal('${g.id}')">Usar "Hoje" como minha única coisa</button><div style="height:10px"></div><button class="btn ghost" onclick="goalDel()">Apagar meta</button>`}
+  <p class="meta" style="margin:16px 0 0">${custom?'Monte a trilha do jeito que fizer sentido: dê nome aos níveis e organize a ordem.':'Desça do sonho até hoje. Em cada nível pergunte: qual a única coisa que devo fazer?'}</p><div class="ladder">${lad}</div>
+  <p class="meta" style="margin:12px 0 0">O último nível ("${esc(lastLab)}") vira sugestão para a sua única coisa.</p>
+  <div class="opts" style="margin:14px 0 0">${custom?'<button class="mini" onclick="lvlAdd()">+ Adicionar nível</button>':'<button class="link" style="margin:0" onclick="goalCustomize()">Personalizar esta trilha</button>'}</div>
+  <div style="height:26px"></div><button class="btn" onclick="fromGoal('${g.id}')">Usar "${esc(lastLab)}" como minha única coisa</button><div style="height:10px"></div><button class="btn ghost" onclick="goalDel()">Apagar meta</button>`}
 // ---- Essencializar (brainstorm até o essencial)
 const curE=()=>FS().ess.find(x=>x.id===es);
-function setPl(k){pl=k;es=null;gid=null;render()}
+function setPl(k){pl=k;es=null;gid=null;iid=null;render()}
 function essNew(){const e={id:Date.now()+'',title:'',crit:'',items:[],step:1,done:false};FS().ess.push(e);es=e.id;save();render()}
 function essOpen(id){es=id;render()}
 function essBack(){es=null;render()}
@@ -457,7 +483,7 @@ async function essDel(){if(await dlg({title:'Apagar esta lista?',ok:'Apagar'})){
 function essBody(){
  const L=FS().ess;
  if(!es){let h=`<p class="lead">Descubra o essencial entre muitas opções: o que levar, o que estudar, o que aceitar. Se não é um sim claro, é um não.</p><button class="btn" onclick="essNew()">Nova lista</button>`;
-  if(L.length){h+=sh('Suas listas',L.length);h+=[...L].reverse().map(e=>{const n=e.items.length,k=e.items.filter(x=>x.sc>=9).length;return `<button class="pick-row" style="margin-top:0;border-width:0 0 1px;padding:16px 0" onclick="essOpen('${e.id}')"><span style="flex:1">${esc(e.title||'Sem título')}<small>${e.done?`${k} essencia${k===1?'l':'is'} de ${n}`:'Em andamento · passo '+e.step+' de 4'}</small></span><span class="vd">Abrir</span></button>`}).join('')}
+  if(L.length){h+=sh('Suas listas',L.length);h+=[...L].reverse().map(e=>{const n=e.items.length,k=e.items.filter(x=>x.sc>=9).length;return `<button class="lrow" onclick="essOpen('${e.id}')"><span style="flex:1">${esc(e.title||'Sem título')}<small>${e.done?`${k} essencia${k===1?'l':'is'} de ${n}`:'Em andamento · passo '+e.step+' de 4'}</small></span><span class="vd">Abrir</span></button>`}).join('')}
   return h}
  const e=curE(),st=e.step,n=e.items.length,ess=e.items.filter(x=>x.sc>=9),cut=e.items.filter(x=>x.sc<9);
  const bar=`<div class="steps steps4">${[1,2,3,4].map(i=>`<i class="${st>=i?'on':''}"></i>`).join('')}</div><div class="stl">${['Tema','Despejar','Notas','Resultado'].map((l,i)=>`<span class="${st===i+1?'on':''}">${i+1} ${l}</span>`).join('')}</div>`;
@@ -478,9 +504,59 @@ function essBody(){
   h+=`<div class="opts" style="margin-top:20px">${ess.length?`<button class="mini fill" ${e.added?'disabled':''} onclick="essToTasks()">${e.added?'Já adicionadas às tarefas':'Adicionar às tarefas'}</button><button class="mini" onclick="essCopy()">Copiar lista</button>`:''}<button class="mini" onclick="essStep(3)">Refazer notas</button></div>
    <div class="pair"><button class="btn ghost" onclick="essDel()">Apagar lista</button><button class="btn" onclick="essFinish()">Concluir</button></div>`}
  return h}
+// ---- Identidade: ser, ter, fazer e votos
+const IK={ser:['Eu sou','Ser'],ter:['Eu tenho','Ter'],fazer:['Eu faço','Fazer']};
+const IPH={ser:px(['Uma pessoa disciplinada','Alguém que cumpre o que decide','Uma pessoa calma e presente']),ter:px(['Uma saúde forte','Tempo livre de qualidade','Uma reserva financeira segura']),fazer:px(['Treino quatro vezes por semana','Viajo uma vez por ano','Dedico uma hora por dia ao que importa'])};
+const curI=()=>FS().ident.find(x=>x.id===iid);
+function votesOf(it){const out=(it.votes||[]).map(v=>({d:v.d,pro:v.pro}));
+ (it.habits||[]).forEach(hid=>{const h=S.habits.find(x=>x.id===hid);if(!h)return;for(const [d,v] of Object.entries(h.log)){if(v==='done')out.push({d,pro:true});else if(v==='slip')out.push({d,pro:false})}});return out}
+function ideStats(it){const all=votesOf(it),from=ago(29),w=all.filter(v=>v.d>=from&&v.d<=today()),pro=w.filter(v=>v.pro).length,con=w.length-pro,w7=all.filter(v=>v.d>=ago(6)&&v.d<=today()),p7=w7.filter(v=>v.pro).length;
+ return {all,total:w.length,pro,con,pct:w.length>=5?Math.round(pro/w.length*100):null,pct7:w7.length>=3?Math.round(p7/w7.length*100):null,n7:w7.length}}
+function ideAdd(kind){const el=$('#ia-'+kind),t=(el.value||'').trim();if(!t)return;FS().ident.push({id:'i'+Date.now(),kind,text:t,acts:'',votes:[],habits:[]});save();render();const e2=$('#ia-'+kind);if(e2)e2.focus()}
+function ideOpen(id){iid=id;render();window.scrollTo(0,0)}
+function ideBack(){iid=null;render()}
+function ideActs(v){curI().acts=v;save()}
+function ideVote(pro){const el=$('#iv'),t=(el.value||'').trim();if(!t)return;curI().votes.push({id:Date.now()+'',t,pro,d:today()});save();render();const e2=$('#iv');if(e2)e2.focus()}
+async function ideDelVote(id){if(await dlg({title:'Apagar este voto?',ok:'Apagar'})){const it=curI();it.votes=it.votes.filter(v=>v.id!==id);save();render()}}
+async function ideEdit(){const it=curI(),v=await dlg({title:'Editar',input:true,value:it.text,ok:'Salvar'});if(v&&v.trim()){it.text=v.trim();save();render()}}
+async function ideDel(){if(await dlg({title:'Apagar esta identidade?',text:'Os votos dela serão apagados.',ok:'Apagar'})){FS().ident=FS().ident.filter(x=>x.id!==iid);iid=null;save();render()}}
+async function ideLink(){const it=curI();if(!S.habits.length){dlg({title:'Nenhum hábito ainda',text:'Crie um hábito em Hoje para vinculá-lo aqui.',cancel:null});return}
+ const sel=new Set(it.habits||[]);
+ const html=`<p class="meta" style="margin:0 0 10px">Cada vez que você marcar o hábito, conta como voto a favor; uma recaída conta como voto contra.</p>`+S.habits.map(h=>`<button type="button" class="pick-row ${sel.has(h.id)?'on':''}" data-h="${h.id}" style="font-size:18px;margin:0 0 6px"><span class="ck"></span><span>${esc(h.name)}</span></button>`).join('');
+ const r=await dlg({title:'Vincular hábitos',html,ok:'Salvar',onOpen:el=>el.querySelectorAll('[data-h]').forEach(b=>b.onclick=()=>{const id=b.dataset.h;sel.has(id)?sel.delete(id):sel.add(id);b.classList.toggle('on',sel.has(id))}),collect:()=>[...sel]});
+ if(r){it.habits=r;save();render()}}
+function diverge(it){const W=340,H=160,mid=88,top=10,bot=H-26,days=[];for(let i=27;i>=0;i--)days.push(ago(i));
+ const all=votesOf(it),P=days.map(d=>all.filter(v=>v.d===d&&v.pro).length),C=days.map(d=>all.filter(v=>v.d===d&&!v.pro).length),mx=Math.max(1,...P,...C),bw=W/28,g=Math.min(4,bw*.3);
+ let s=`<svg viewBox="0 0 ${W} ${H}" class="ch" role="img"><defs><pattern id="hat" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="1.6" height="4" fill="currentColor"/></pattern></defs>`;
+ days.forEach((d,i)=>{const x=(i*bw+g/2).toFixed(1),w=(bw-g).toFixed(1);
+  if(P[i]){const h=P[i]/mx*(mid-top);s+=`<rect x="${x}" y="${(mid-h).toFixed(1)}" width="${w}" height="${h.toFixed(1)}" fill="currentColor"/>`}
+  if(C[i]){const h=C[i]/mx*(bot-mid);s+=`<rect x="${x}" y="${mid}" width="${w}" height="${h.toFixed(1)}" fill="url(#hat)" stroke="currentColor" stroke-width="1"/>`}
+  if(i%7===0||i===27)s+=`<text class="ax" x="${i===0?0:i===27?W:(i*bw+bw/2).toFixed(1)}" y="${H-6}" text-anchor="${i===0?'start':i===27?'end':'middle'}">${d.slice(8)}/${d.slice(5,7)}</text>`});
+ s+=`<line x1="0" x2="${W}" y1="${mid}" y2="${mid}" stroke="currentColor" opacity=".5"/><text class="ax" x="0" y="8">a favor</text><text class="ax" x="0" y="${bot+10}">contra</text></svg>`;return s}
+function ideBody(){const F=FS();
+ if(!iid){let h=`<p class="lead">Confie em quem você é, decida ser essa pessoa e aja de acordo. Escreva quem você quer ser, o que quer ter e o que quer fazer, e vote com o que você faz de verdade.</p>`;
+  for(const k of ['ser','ter','fazer']){const L=F.ident.filter(x=>x.kind===k);
+   h+=sh(IK[k][0],L.length||'')+`<div class="addrow"><textarea id="ia-${k}" rows="1" placeholder="${esc(IPH[k])}" autocomplete="off" onkeydown="if(event.key==='Enter')ideAdd('${k}')"></textarea><button class="plus" onclick="ideAdd('${k}')" aria-label="Adicionar">+</button></div>`+
+   L.map(it=>{const st=ideStats(it);return `<button class="lrow" onclick="ideOpen('${it.id}')"><span style="flex:1;min-width:0">${esc(it.text)}<small>${st.pct!==null?`${st.pro} a favor · ${st.con} contra`:(st.total?`${st.total} de 5 votos para ver a porcentagem`:'Sem votos ainda')}</small></span>${st.pct!==null?`<span class="pc2">${st.pct}%</span>`:'<span class="vd">Abrir</span>'}</button>`}).join('')}
+  return h}
+ const it=curI();if(!it){iid=null;return ideBody()}
+ const st=ideStats(it),k=IK[it.kind],manual=[...it.votes].reverse().slice(0,20),linkedN=(it.habits||[]).filter(id=>S.habits.some(h=>h.id===id)).length;
+ let h=`<button class="link" style="margin:0 0 20px" onclick="ideBack()">← Identidade</button><p class="eyebrow">${k[0]}</p><h2 style="font:400 38px/1.08 var(--serif);margin:0 0 6px;letter-spacing:-.01em;word-break:break-word">${esc(it.text)}</h2><div class="opts" style="margin:6px 0 0"><button class="link" style="margin:0" onclick="ideEdit()">editar</button><button class="link" style="margin:0" onclick="ideDel()">apagar</button></div>`;
+ // placar
+ let pl_;
+ if(st.pct!==null){const msg=st.pct>=80?'Você está agindo como essa pessoa.':st.pct>=50?'Está a caminho. Cada voto conta.':'Os votos contra estão ganhando. Qual é o próximo voto a favor?';
+  pl_=`<div class="bigpct">${st.pct}<span>%</span></div><p class="meta" style="margin:0 0 14px">a favor, nos últimos 30 dias</p><div class="tug"><i class="p" style="width:${st.pct}%"></i><i class="c" style="width:${100-st.pct}%"></i></div><div class="row" style="margin:8px 0 0"><span class="meta"><b>${st.pro}</b> a favor</span><span class="meta"><b>${st.con}</b> contra</span></div>${st.pct7!==null?`<p class="meta" style="margin:10px 0 0">Últimos 7 dias: <b>${st.pct7}%</b> (${st.n7} votos)</p>`:''}<p style="margin:14px 0 0;font:400 22px/1.2 var(--serif)">${msg}</p>`}
+ else pl_=`<div class="bigpct" style="color:var(--mut)">${st.total}<span>/5</span></div><p class="meta" style="margin:0 0 12px">votos nos últimos 30 dias. A porcentagem aparece a partir de 5 votos.</p><div class="steps" style="grid-template-columns:repeat(5,1fr)">${[1,2,3,4,5].map(i=>`<i class="${st.total>=i?'on':''}"></i>`).join('')}</div>`;
+ h+=sh('Placar')+pl_;
+ h+=sh('Últimos 28 dias','a favor × contra')+diverge(it);
+ h+=sh('Votar')+`<p class="meta" style="margin:0 0 4px">O que você fez que combina, ou não, com ${it.kind==='ser'?'essa pessoa':'isso'}? Seja honesto.</p><div class="addrow"><textarea id="iv" rows="1" placeholder="${esc(px(['Hoje cumpri o que decidi','Hoje adiei o que era importante','Hoje cuidei da minha saúde']))}" autocomplete="off"></textarea></div><div class="pair" style="margin-top:12px"><button class="btn" onclick="ideVote(true)">+ A favor</button><button class="btn ghost" onclick="ideVote(false)">− Contra</button></div>`+
+  (manual.length?`<div class="th" style="margin-top:22px">Votos recentes</div>`+manual.map(v=>`<div class="aud"><span class="vd ${v.pro?'on':''}" style="min-width:64px;text-align:center">${v.pro?'A favor':'Contra'}</span><span class="t" style="font-size:18px">${esc(v.t)}<small style="display:block;font:400 12px var(--sans);color:var(--mut)">${v.d.slice(8)}/${v.d.slice(5,7)}</small></span><button class="mini q" onclick="ideDelVote('${v.id}')" aria-label="Apagar">×</button></div>`).join(''):'')+(linkedN?`<p class="meta" style="margin:12px 0 0">Inclui votos dos ${linkedN} hábito${linkedN>1?'s':''} vinculado${linkedN>1?'s':''}.</p>`:'');
+ h+=sh('Como essa pessoa age')+`<div class="field" style="padding-top:4px"><textarea rows="1" placeholder="${esc(px(['Descreva como alguém assim pensa, decide e age no dia a dia.','Como essa pessoa começa o dia, lida com dificuldades e cumpre o que decide?']))}" oninput="ideActs(this.value)" autocomplete="off">${esc(it.acts||'')}</textarea></div>`;
+ h+=sh('Hábitos vinculados','opcional')+`<p class="meta" style="margin:0 0 10px">Se quiser, deixe um hábito seu votar por você: marcar vira voto a favor e recaída vira voto contra.</p><div class="opts" style="margin:0"><button class="mini" onclick="ideLink()">${linkedN?'Editar vínculos ('+linkedN+')':'Vincular hábito'}</button></div>`;
+ return h}
 function vMetas(){
- const inS=(pl==='ess'&&es)||(pl==='metas'&&gid);
- return hdr()+(inS?'':`<p class="eyebrow">Pensar antes de fazer</p><h1>Planejar.</h1><div class="seg"><button class="${pl==='metas'?'on':''}" onclick="setPl('metas')">Metas</button><button class="${pl==='ess'?'on':''}" onclick="setPl('ess')">Essencializar</button></div>`)+(pl==='ess'?essBody():metasBody())}
+ const inS=(pl==='ess'&&es)||(pl==='metas'&&gid)||(pl==='ide'&&iid);
+ return hdr()+(inS?'':`<p class="eyebrow">Pensar antes de fazer</p><h1>Planejar.</h1><div class="seg s3"><button class="${pl==='metas'?'on':''}" onclick="setPl('metas')">Metas</button><button class="${pl==='ess'?'on':''}" onclick="setPl('ess')">Essencializar</button><button class="${pl==='ide'?'on':''}" onclick="setPl('ide')">Identidade</button></div>`)+(pl==='ess'?essBody():pl==='ide'?ideBody():metasBody())}
 
 // ====== HÁBITOS (criar)
 const GP=[['Ler','Ler 1 página','Uma pessoa que lê'],['Caminhar','Calçar o tênis e sair por 2 minutos','Uma pessoa ativa'],['Meditar','Respirar fundo por 2 minutos','Uma pessoa calma'],['Estudar','Abrir o material e ler 1 tópico','Uma pessoa que aprende sempre']][SEED%4];
@@ -564,7 +640,7 @@ function imp(){const i=document.createElement('input');i.type='file';i.accept='.
 
 // ====== GUIA
 function vAprender(){
- const H=[['O ciclo do hábito','Deixa, desejo, resposta, recompensa. Todo hábito passa por essas 4 etapas.'],['Torne óbvio','Defina quando e onde. Empilhe em um hábito atual. Para largar: esconda o gatilho.'],['Torne atraente','Una o hábito a algo de que gosta. Para largar: veja o custo real.'],['Torne fácil','Regra dos 2 minutos e menos atrito. Para largar: aumente o atrito.'],['Torne satisfatório','Recompensa imediata e marcar o dia. Para largar: custo imediato ou um parceiro.'],['Identidade','Cada ação é um voto em quem você quer ser.'],['Nunca falhe duas vezes','Errar uma vez é normal. O que destrói o hábito é o segundo erro seguido.'],['Platô latente','No início o resultado é invisível. Continue: o acúmulo aparece depois.']];
+ const H=[['O ciclo do hábito','Deixa, desejo, resposta, recompensa. Todo hábito passa por essas 4 etapas.'],['Torne óbvio','Defina quando e onde. Empilhe em um hábito atual. Para largar: esconda o gatilho.'],['Torne atraente','Una o hábito a algo de que gosta. Para largar: veja o custo real.'],['Torne fácil','Regra dos 2 minutos e menos atrito. Para largar: aumente o atrito.'],['Torne satisfatório','Recompensa imediata e marcar o dia. Para largar: custo imediato ou um parceiro.'],['Identidade','Cada ação é um voto em quem você quer ser.'],['Confiança, decisão e ação','Confie em quem você é, decida ser essa pessoa e aja de acordo. Em Planejar > Identidade, escreva quem você é e vote a favor e contra com o que faz de verdade.'],['Nunca falhe duas vezes','Errar uma vez é normal. O que destrói o hábito é o segundo erro seguido.'],['Platô latente','No início o resultado é invisível. Continue: o acúmulo aparece depois.']];
  const O=[['Pergunta focal','Qual a única coisa que, feita, torna o resto mais fácil ou desnecessário?'],['Efeito dominó','Uma ação certa dispara as seguintes. Comece pelo que tem mais efeito em cadeia.'],['80/20','Poucas ações geram a maior parte do resultado. Marque só essas como importantes.'],['Cascata de metas','Do sonho ao agora: 5 anos, ano, mês, semana, hoje.'],['Bloqueio de tempo','Reserve horas sem interrupção para a sua única coisa, de preferência pela manhã.'],['Vontade é limitada','Ela cai ao longo do dia. Faça o mais importante cedo.'],['Sem multitarefa','Alternar entre tarefas custa tempo e gera erros.'],['Um hábito por vez','Pratique um até ficar automático, depois o próximo.']];
  const E=[['Escolher de propósito','Se você não escolhe suas prioridades, outras pessoas escolhem por você. Troque "eu tenho que" por "eu escolho".'],['Poucos vitais, muitos triviais','Só cerca de 20% do que você faz gera a maior parte do resultado. Separe os vitais do ruído.'],['Trade-off','Não dá para ter tudo. Pergunte: o que estou disposto a abrir mão para ter o que importa?'],['Regra dos 90%','Dê uma nota de 0 a 10 ao quanto algo ajuda seu objetivo. Abaixo de 9, vale zero. Se não é um sim claro, é um não.'],['Intenção essencial','Um objetivo concreto e mensurável que filtra centenas de decisões. "Ser saudável" é vago; "correr 5 km sem parar até junho" serve.'],['Desapegar','Se eu ainda não tivesse começado isso, começaria hoje? Se não, parar é sabedoria, não fracasso.'],['Folga','Tudo demora mais que o previsto. Some cerca de 50% às suas estimativas e deixe espaço para imprevistos.'],['Remova o obstáculo','Quando algo não anda, não faça mais: descubra o que está impedindo e tire do caminho.'],['Dormir, pausar, brincar','Descanso e lazer protegem sua atenção e sua criatividade. São parte do trabalho, não recompensa.']];
  const N=[['Pedido que você não quer','"Obrigado por lembrar de mim. Não consigo assumir isso agora, mas desejo sorte ao projeto."'],['Para ganhar tempo','"Deixa eu olhar minha agenda e te respondo até amanhã."'],['Nova demanda do chefe','"Posso fazer. Qual das tarefas atuais você quer que eu deixe de lado para encaixar esta?"'],['Ajudar sem se sobrecarregar','"Não consigo fazer tudo, mas consigo entregar a parte X até sexta."'],['Convite que não cabe','"Adorei o convite, mas não vou conseguir dessa vez. Vamos marcar outro dia?"']];
