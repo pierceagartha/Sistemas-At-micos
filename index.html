@@ -118,6 +118,32 @@ details p{margin:10px 0 0;color:var(--mut);font-size:13.5px;line-height:1.8}deta
 .tabs button.on{background:var(--fg);color:var(--bg)}
 .side-brand,.tabs .side-theme,.tabs .side-guide{display:none}
 .wrap{width:100%}
+/* urgência */
+.urg{background:var(--fg);color:var(--bg);padding:6px 18px;margin:0 0 18px}
+.ul{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:12px 0;border-bottom:1px solid color-mix(in srgb,var(--bg) 25%,transparent)}.ul:last-child{border-bottom:0}
+.ul b{font:400 20px/1.2 var(--serif);display:block}.ul span{font-size:13px;opacity:.78;display:block;margin-top:2px}
+.urg .mini{border-color:var(--bg);color:var(--bg);flex:none}
+.item.late{box-shadow:inset 3px 0 0 var(--fg);padding-left:12px}
+.tag.inv{background:var(--fg);color:var(--bg)}
+.u-fill{background:linear-gradient(to top,var(--fg) calc(var(--p)*100%),transparent calc(var(--p)*100%))!important}
+.u-now{background:var(--fg)!important;color:var(--bg)!important}
+.u-late{background:repeating-linear-gradient(45deg,transparent,transparent 3px,var(--fg) 3px,var(--fg) 4px)!important}
+.ub{width:54px;height:54px;border:1px solid var(--fg);display:flex;align-items:flex-start;justify-content:center;padding-top:7px;font:400 24px/1 var(--serif);flex:none}
+.ub.u-late{color:var(--fg);background-color:var(--bg)}
+.lrow .ub{margin-right:2px}
+/* calendário do mês */
+.mg{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.mh{font:500 9px var(--mono);letter-spacing:.08em;text-align:center;color:var(--mut);padding:4px 0}
+.mc{position:relative;aspect-ratio:1/1.15;border:1px solid var(--line);background:transparent;color:var(--fg);cursor:pointer;padding:6px 5px 4px;display:flex;justify-content:space-between;align-items:flex-start;overflow:hidden;font:inherit}
+.mc .mn{font:400 19px/1 var(--serif)}.mc.out{opacity:.38}
+.mc.td{border-color:var(--fg);box-shadow:inset 0 0 0 1px var(--fg)}
+.mc.on{outline:2px solid var(--fg);outline-offset:1px}
+.icc{display:flex;flex-direction:column;gap:3px;align-items:flex-end;padding-top:1px}.ic{width:8px;height:8px;display:block}
+.lg{display:flex;gap:16px;flex-wrap:wrap;font:400 10px var(--mono);letter-spacing:.06em;color:var(--mut);margin:12px 0 0}.lg span{display:flex;gap:5px;align-items:center}
+.wd.on{background:var(--fg)!important;color:var(--bg)!important}
+.dtr{display:flex;gap:12px;align-items:center;margin-top:6px}.dtr .vd{flex:none}
+input.dt{font:400 16px var(--sans);padding:6px 0 8px;width:auto;max-width:200px}
+@media(min-width:900px){.mg{max-width:640px}.mc{aspect-ratio:1/.95}}
 .rv{padding:16px 0;border-bottom:1px solid var(--hair)}.blk .rv:last-of-type{border-bottom:0}
 .bigpct{font:400 clamp(96px,30vw,150px)/.9 var(--serif);letter-spacing:-.05em;margin:6px 0 4px}.bigpct span{font-size:.4em;letter-spacing:0;margin-left:2px;color:var(--mut)}
 .tug{display:flex;height:16px;border:1px solid var(--fg)}.tug .p{background:var(--fg);display:block}.tug .c{display:block;background:repeating-linear-gradient(45deg,transparent,transparent 3px,var(--fg) 3px,var(--fg) 4px)}
@@ -201,7 +227,7 @@ function initF(){S.habits=S.habits||[];S.focus=S.focus||{};const f=S.focus;f.aud
  const o=f.one;if(o&&o.date===today()&&o.text&&!o.src&&!f.audit.some(a=>a.lv===2)){f.audit.push({id:'m'+Date.now(),t:o.text,lv:2,done:!!o.done,doneOn:o.done?today():undefined})}
  delete f.one;delete f.step;
  if(f.cascade){if(!f.goals.length&&Object.values(f.cascade).some(v=>v&&String(v).trim()))f.goals.push({id:'g'+Date.now(),title:'Minha meta',c:{...f.cascade},focus:true});delete f.cascade}
- f.goals.forEach(g=>{if(!g.levels){const c=g.c||{},k=['dream','five','year','month','week','today'];g.mode='sug';g.levels=SUGL.map((l,i)=>({label:l[0],text:c[k[i]]||''}));delete g.c}})}
+ f.goals.forEach(g=>{g.created=g.created||today();if(!g.levels){const c=g.c||{},k=['dream','five','year','month','week','today'];g.mode='sug';g.levels=SUGL.map((l,i)=>({label:l[0],text:c[k[i]]||''}));delete g.c}})}
 initF();
 const save=()=>{try{localStorage.setItem('sa',JSON.stringify(S))}catch(e){}};
 const FS=()=>S.focus;
@@ -332,8 +358,9 @@ function focoSection(){const F=FS(),g=F.goal,m=minToday(),bl=dayBlocks(today());
  if(bl.length)h+=`<div class="th" style="margin-top:20px">Blocos de hoje</div>`+bl.map(b=>`<div class="meta" style="margin:2px 0"><b>${b.start}–${b.end}</b> ${esc(b.title||KIND[b.kind])}</div>`).join('')+`<button class="link" onclick="go('agenda')">abrir agenda</button>`;
  return h}
 function taskRow(a){const op=openId===a.id,rest=a.lv===0;
- return `<div class="item ${rest?'rest':''} ${a.done?'done':''}" style="flex-wrap:wrap"><button class="chk ${a.done?'done':''}" onclick="toggleTask('${a.id}')" aria-label="Concluir">${CK}</button>
-  <div class="tx"><div class="nm">${esc(a.t)}${a.lv===1?'<span class="tag">importante</span>':''}</div>${a.date&&a.date<today()&&!a.done?`<div class="sub">Era para ${a.date.slice(8)}/${a.date.slice(5,7)}</div>`:''}</div><button class="dots" onclick="tog('${a.id}')" aria-label="Opções">⋯</button>
+ const late=a.date&&a.date<today()&&!a.done;
+ return `<div class="item ${rest?'rest':''} ${a.done?'done':''} ${late?'late':''}" style="flex-wrap:wrap"><button class="chk ${a.done?'done':''}" onclick="toggleTask('${a.id}')" aria-label="Concluir">${CK}</button>
+  <div class="tx"><div class="nm">${esc(a.t)}${a.lv===1?'<span class="tag">importante</span>':''}${late?'<span class="tag inv">atrasada</span>':''}</div>${a.date&&a.date<today()&&!a.done?`<div class="sub">Era para ${a.date.slice(8)}/${a.date.slice(5,7)}</div>`:''}</div><button class="dots" onclick="tog('${a.id}')" aria-label="Opções">⋯</button>
   ${op?`<div class="opts" style="flex:1 1 100%;margin:0 0 4px 56px"><button class="mini fill" onclick="setLv('${a.id}',2)">Tornar principal</button><button class="mini" onclick="setLv('${a.id}',${a.lv===1?0:1})">${a.lv===1?'Tirar de importante':'Marcar importante'}</button><button class="mini" onclick="moveTask('${a.id}')">Mover</button><button class="mini" onclick="editTask('${a.id}')">Editar</button><button class="mini" onclick="cutTask('${a.id}')">Cortar</button><button class="mini q" onclick="delTask('${a.id}')">Apagar</button></div>`:''}</div>`}
 function habRow(x){const good=x.type==='good',st=x.log[today()],op=openId===x.id;
  const det=[['Frequência',freqLabel(x)],['Identidade',x.identity],['Mínimo',x.tiny],['Quando',x.when],['Onde',x.where],['Depois de / quando',x.stack],['À vista',x.env],['Atraente',x.attr],['Fácil',x.ease],['Recompensa',x.reward],['Gatilho',x.trigger],['Esconder',x.hide],['Custo',x.cost],['Atrito',x.friction],['Consequência',x.penalty],['Substituto',x.swap]].filter(y=>y[1]);
@@ -359,13 +386,35 @@ function vRevisao(){const P=pendingReview();
  let h=hdr()+`<p class="eyebrow">Revisão</p><h1>Como foram os <em>últimos dias?</em></h1><p class="lead">Se você fez o hábito mas chegou tarde e não deu para marcar, confirme aqui.</p><div class="pair" style="grid-template-columns:1fr;margin:0 0 6px"><button class="btn" onclick="rvAll()">Marcar todos como feitos</button></div>`;
  days.forEach(d=>{h+=sh(dayLabel(d),d.slice(8)+'/'+d.slice(5,7))+P.filter(x=>x.d===d).map(({h:x})=>{const g=x.type==='good';return `<div class="rv"><div style="font:400 24px/1.15 var(--serif)">${esc(x.name)}</div><div style="color:var(--mut);font-size:13.5px;margin:2px 0 10px">${g?'Você fez esse hábito?':'Você resistiu a esse hábito?'}</div><div class="opts" style="margin:0"><button class="mini fill" onclick="rvAns('${x.id}','${d}','done')">${g?'Sim, fiz':'Sim, resisti'}</button><button class="mini" onclick="rvAns('${x.id}','${d}','no')">${g?'Não fiz':'Não, cedi'}</button><button class="mini q" onclick="rvAns('${x.id}','${d}','skip')">Pular</button></div></div>`}).join('')});
  return h+`<div class="pair out" style="grid-template-columns:1fr;margin-top:22px"><button class="btn ghost" onclick="rvLater()">Responder depois</button></div>`}
+// ---- prazos e urgência
+const daysTo=d=>Math.round((new Date(d+'T12:00')-new Date(today()+'T12:00'))/864e5);
+const dm=d=>d.slice(8)+'/'+d.slice(5,7);
+const countText=n=>n>1?`faltam ${n} dias`:n===1?'amanhã':n===0?'hoje':n===-1?'venceu ontem':`venceu há ${-n} dias`;
+function events(){const out=[];FS().goals.forEach(g=>{if(g.achieved)return;const t=g.title||'Meta';if(g.deadline)out.push({d:g.deadline,t,k:'meta',gid:g.id,lab:'Prazo da meta'});(g.levels||[]).forEach(l=>{if(l.date)out.push({d:l.date,t:t+' · '+(l.label||'Nível'),k:'marco',gid:g.id,lab:'Marco'})})});return out.sort((a,b)=>a.d<b.d?-1:1)}
+const evOn=d=>events().filter(e=>e.d===d);
+function uC(days,k){if(days<0)return k==='meta'?{c:'u-late',p:0}:{c:'',p:0};if(days<=1)return {c:'u-now',p:1};if(days<=30)return {c:'u-fill',p:.08+.37*(30-days)/28};return {c:'',p:0}}
+const uSt=u=>`--p:${u.p.toFixed(2)}`;
+function bestU(d){let best={c:'',p:0},rk=-1;evOn(d).forEach(e=>{const u=uC(daysTo(d),e.k),r=u.c==='u-now'?3:u.c==='u-fill'?2+u.p:u.c==='u-late'?1:0;if(r>rk){rk=r;best=u}});return best}
+function agOpen(d){ad=d;am=d.slice(0,8)+'01';go('agenda')}
+function goalFromCal(id){pl='metas';gid=id;gnew=false;go('metas')}
+function prazosBlock(){const ev=events().filter(e=>{const n=daysTo(e.d);return e.k==='meta'?(n<0||n<=45):(n>=0&&n<=14)}).slice(0,4);if(!ev.length)return '';
+ return sh('Prazos',ev.length)+ev.map(e=>{const n=daysTo(e.d),u=uC(n,e.k);return `<button class="lrow" onclick="agOpen('${e.d}')"><span class="ub ${u.c}" style="${uSt(u)}">${n<0?'!':n}</span><span style="flex:1;min-width:0">${esc(e.t)}<small>${e.lab} · ${dm(e.d)} · ${countText(n)}</small></span></button>`}).join('')}
+function urgHTML(){const now=new Date(),hr=now.getHours(),cur=hr*60+now.getMinutes(),left=24-hr-now.getMinutes()/60,lt=left>=1?Math.floor(left)+' h':Math.max(1,Math.round(left*60))+' min',t0=today(),L=[];
+ if(!T.dur){for(const b of dayBlocks(t0)){const s0=tmin(b.start),e0=tmin(b.end);if(cur>=s0&&cur<e0){L.push({t:'Agora: '+(b.title||KIND[b.kind]),s:`${b.start}–${b.end} · faltam ${fdur(e0-cur)}`,btn:`<button class="mini" onclick="tStart(${Math.min(90,e0-cur)})">Iniciar foco</button>`});break}if(s0>cur&&s0-cur<=60){L.push({t:`Em ${s0-cur} min: `+(b.title||KIND[b.kind]),s:`${b.start}–${b.end}`});break}}}
+ events().filter(e=>e.k==='meta').forEach(e=>{const n=daysTo(e.d);if(n<0)L.push({t:'Prazo vencido: '+e.t,s:countText(n)+'. Abra a meta para atualizar ou marcar como atingida.'});else if(n===0)L.push({t:'O prazo é hoje: '+e.t,s:'Faça agora o que for essencial.'});else if(n===1)L.push({t:'Prazo amanhã: '+e.t,s:dm(e.d)})});
+ const p=principal();if(p&&!p.done&&hr>=15)L.push({t:'Sua única coisa ainda não foi feita',s:`${p.t} · restam ${lt} hoje.`});else if(!p&&hr>=12)L.push({t:'Você ainda não definiu sua única coisa de hoje',s:`Restam ${lt} hoje.`});
+ if(hr>=18){const r=S.habits.filter(h=>visH(h)&&!['week','event'].includes(fq(h).m)&&!h.log[t0]&&streak(h)>=2);if(r.length)L.push({t:'Sequência em risco: '+r.slice(0,2).map(h=>h.name).join(', ')+(r.length>2?' +'+(r.length-2):''),s:`Faltam ${lt} para o dia virar.`})}
+ const late=FS().audit.filter(a=>!a.done&&a.date&&a.date<t0).length;if(late)L.push({t:`${late} tarefa${late>1?'s':''} atrasada${late>1?'s':''}`,s:'Conclua, mova ou corte para limpar a lista.'});
+ if(!L.length)return '';
+ return `<div class="urg">${L.slice(0,3).map(l=>`<div class="ul"><div><b>${esc(l.t)}</b><span>${esc(l.s)}</span></div>${l.btn||''}</div>`).join('')}</div>`}
+setInterval(()=>{if(view!=='hoje')return;const el=document.getElementById('urgw');if(el){const n=urgHTML();if(el.innerHTML!==n)el.innerHTML=n}},60000);
 function vHoje(){
  const hs=S.habits.filter(visH),A=FS().audit,p=principal(),t0=today();
  const vis=A.filter(a=>a!==p&&(!a.date||a.date<=t0)&&(!a.done||a.doneOn===t0)).sort((x,y)=>y.lv-x.lv||(x.done?1:0)-(y.done?1:0));
  const imp=vis.filter(a=>a.lv>=1),rest=vis.filter(a=>a.lv===0);
  const dn=hs.filter(h=>h.log[t0]==='done').length+vis.filter(a=>a.done).length+(p&&p.done?1:0),tot=hs.length+vis.length+(p?1:0);
  const nImp=A.filter(a=>a.lv>=1&&!a.done).length,nAll=A.filter(a=>!a.done).length,nSch=A.filter(a=>!a.done&&a.date&&a.date>t0).length;
- let h=hdr()+`<p class="eyebrow">${new Date().toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'})}</p><h1>Seu <em>dia.</em></h1>${tot?`<p class="meta" style="margin:-4px 0 22px"><b>${dn}</b> de ${tot} concluídos</p>`:'<div style="height:10px"></div>'}`+rvBanner()+oneBlock()+focoSection();
+ let h=hdr()+`<p class="eyebrow">${new Date().toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'})}</p><h1>Seu <em>dia.</em></h1>${tot?`<p class="meta" style="margin:-4px 0 22px"><b>${dn}</b> de ${tot} concluídos</p>`:'<div style="height:10px"></div>'}`+rvBanner()+`<div id="urgw">${urgHTML()}</div>`+oneBlock()+prazosBlock()+focoSection();
  h+=sh('Tarefas',`${vis.length?vis.filter(a=>a.done).length+'/'+vis.length+' · ':''}<button class="link" style="margin:0;color:var(--fg);border-color:var(--fg)" onclick="pzStart()">Priorizar</button>`)+
   `<div class="addrow"><textarea id="au" rows="1" placeholder="Nova tarefa" autocomplete="off" onkeydown="if(event.key==='Enter')addTask()"></textarea><button class="plus" onclick="addTask()" aria-label="Adicionar">+</button></div>`;
  if(nSch)h+=`<p class="meta" style="margin:10px 0 0">${nSch} tarefa${nSch>1?'s':''} agendada${nSch>1?'s':''} para os próximos dias. <button class="link" style="margin:0" onclick="go('agenda')">Abrir agenda</button></p>`;
@@ -396,7 +445,19 @@ function vPriorizar(){const P=pend(),n=P.length,E=P.filter(a=>a.lv>=1),one=P.fin
 // ====== AGENDA (time blocking)
 const mon=d=>{const x=new Date(d+'T12:00'),w=(x.getDay()+6)%7;x.setDate(x.getDate()-w);return x};
 const addD=(d,n)=>{const x=new Date(d+'T12:00');x.setDate(x.getDate()+n);return dstr(x)};
-function agGo(d){ad=d;render()}
+let agv='sem',am=today().slice(0,8)+'01';
+const MN=['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
+const IC_T='<svg class="ic" viewBox="0 0 10 10"><circle cx="5" cy="5" r="3.2" fill="currentColor"/></svg>',IC_B='<svg class="ic" viewBox="0 0 10 10"><rect x="1.5" y="1.5" width="7" height="7" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>',IC_M='<svg class="ic" viewBox="0 0 10 10"><path d="M1.5 9.5V1l7 3-7 3" fill="currentColor"/></svg>';
+function agGo(d){ad=d;am=d.slice(0,8)+'01';render()}
+function agMonth(n){const x=new Date(am+'T12:00');x.setMonth(x.getMonth()+n);am=dstr(x);render()}
+function agView(v){agv=v;am=ad.slice(0,8)+'01';render()}
+function mcell(d,inM){const ev=evOn(d),u=bestU(d),tk=dayTasks(d).length,bk=dayBlocks(d).length;
+ return `<button class="mc ${d===ad?'on':''} ${d===today()?'td':''} ${inM?'':'out'} ${u.c}" style="${uSt(u)}" onclick="agGo('${d}')" aria-label="${d}"><span class="mn">${+d.slice(8)}</span><span class="icc">${ev.length?IC_M:''}${tk?IC_T:''}${bk?IC_B:''}</span></button>`}
+function monthGrid(){const first=new Date(am+'T12:00'),off=(first.getDay()+6)%7,dim=new Date(first.getFullYear(),first.getMonth()+1,0).getDate(),total=Math.ceil((off+dim)/7)*7;let cells='';
+ for(let i=0;i<total;i++){const x=new Date(first);x.setDate(1-off+i);const d=dstr(x);cells+=mcell(d,d.slice(0,7)===am.slice(0,7))}
+ return `<div class="row" style="margin:0 0 12px"><button class="link" style="margin:0" onclick="agMonth(-1)">← Mês</button><b style="font:400 26px/1 var(--serif)">${MN[first.getMonth()]} ${first.getFullYear()}</b><button class="link" style="margin:0" onclick="agMonth(1)">Mês →</button></div>
+  <div class="mg">${['S','T','Q','Q','S','S','D'].map(l=>`<div class="mh">${l}</div>`).join('')}${cells}</div>
+  <div class="lg"><span>${IC_T} tarefas</span><span>${IC_B} blocos</span><span>${IC_M} meta ou marco</span></div><p class="meta" style="margin:8px 0 0">Quanto mais perto de um prazo, mais o quadradinho se enche.</p>`}
 function dayTasks(D){const A=FS().audit,t0=today();
  if(D>t0)return A.filter(a=>a.date===D);
  if(D===t0)return A.filter(a=>(!a.date||a.date<=t0)&&(!a.done||a.doneOn===t0));
@@ -417,10 +478,13 @@ async function delBlock(id){if(await dlg({title:'Apagar este bloco?',ok:'Apagar'
 function vAgenda(){const t0=today(),D=ad,A=FS().audit,m0=mon(D),days=[];for(let i=0;i<7;i++){const x=new Date(m0);x.setDate(x.getDate()+i);days.push(dstr(x))}
  const L=['S','T','Q','Q','S','S','D'];
  const has=d=>dayTasks(d).length||dayBlocks(d).length;
- let h=hdr()+`<p class="eyebrow">Time blocking</p><h1>Agenda.</h1>
-  <div class="row" style="margin:0 0 12px"><button class="link" style="margin:0" onclick="agGo('${addD(D,-7)}')">← Semana</button><button class="link" style="margin:0;color:var(--fg);border-color:var(--fg)" onclick="agGo('${t0}')">Hoje</button><button class="link" style="margin:0" onclick="agGo('${addD(D,7)}')">Semana →</button></div>
-  <div class="wk">${days.map((d,i)=>`<button class="wd ${d===D?'on':''} ${d===t0?'td':''}" onclick="agGo('${d}')">${L[i]}<b>${d.slice(8)}</b><i class="${has(d)?'y':''}"></i></button>`).join('')}</div>
-  <p class="meta" style="margin:10px 0 0">${new Date(D+'T12:00').toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'})}${D===t0?' (hoje)':''}</p>`;
+ let h=hdr()+`<p class="eyebrow">Time blocking</p><h1>Agenda.</h1><div class="seg"><button class="${agv==='sem'?'on':''}" onclick="agView('sem')">Semana</button><button class="${agv==='mes'?'on':''}" onclick="agView('mes')">Mês</button></div>`;
+ if(agv==='mes')h+=monthGrid()+`<div style="margin:14px 0 0"><button class="link" style="margin:0;color:var(--fg);border-color:var(--fg)" onclick="agGo('${t0}')">Ir para hoje</button></div>`;
+ else h+=`<div class="row" style="margin:0 0 12px"><button class="link" style="margin:0" onclick="agGo('${addD(D,-7)}')">← Semana</button><button class="link" style="margin:0;color:var(--fg);border-color:var(--fg)" onclick="agGo('${t0}')">Hoje</button><button class="link" style="margin:0" onclick="agGo('${addD(D,7)}')">Semana →</button></div>
+  <div class="wk">${days.map((d,i)=>{const u=bestU(d);return `<button class="wd ${d===D?'on':''} ${d===t0?'td':''} ${u.c}" style="${uSt(u)}" onclick="agGo('${d}')">${L[i]}<b>${d.slice(8)}</b><i class="${has(d)?'y':''}"></i></button>`}).join('')}</div>`;
+ h+=`<p class="meta" style="margin:10px 0 0">${new Date(D+'T12:00').toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'})}${D===t0?' (hoje)':''}</p>`;
+ const evs=evOn(D);
+ if(evs.length)h+=sh('Prazos do dia')+evs.map(e=>{const n=daysTo(e.d),u=uC(n,e.k);return `<div class="item"><span class="ub ${u.c}" style="${uSt(u)}">${n<0?'!':n}</span><div class="tx"><div class="nm">${esc(e.t)}</div><div class="sub">${e.lab} · ${countText(n)}</div></div><button class="link" style="margin:0" onclick="goalFromCal('${e.gid}')">abrir</button></div>`}).join('');
  // principal do dia
  const T_=dayTasks(D),pr=T_.find(a=>a.lv===2);
  h+=sh('Principal do dia')+`<div class="one ${pr&&pr.done?'done':''}" style="margin-top:16px;border-color:var(--line)">`+
@@ -445,11 +509,13 @@ const stepText=g=>{const L=g.levels||[];return ((L[L.length-1]||{}).text||'').tr
 let gnew=false,iid=null;
 const curG=()=>FS().goals.find(x=>x.id===gid);
 function goalStart(){gnew=true;render();window.scrollTo(0,0)}
-function goalNew(mode){const g={id:'g'+Date.now(),title:'',mode,focus:false,levels:mode==='sug'?SUGL.map(l=>({label:l[0],text:''})):[{label:'',text:''},{label:'Hoje',text:''}]};FS().goals.push(g);gid=g.id;gnew=false;save();render();window.scrollTo(0,0)}
+function goalNew(mode){const g={id:'g'+Date.now(),title:'',mode,focus:false,created:today(),levels:mode==='sug'?SUGL.map(l=>({label:l[0],text:''})):[{label:'',text:''},{label:'Hoje',text:''}]};FS().goals.push(g);gid=g.id;gnew=false;save();render();window.scrollTo(0,0)}
 function goalOpen(id){gid=id;gnew=false;render();window.scrollTo(0,0)}
 function goalBack(){gid=null;gnew=false;render()}
 function setG(k,v){curG().title=v;save()}
 function setLvl(i,k,v){curG().levels[i][k]=v;save()}
+function setDeadline(v){curG().deadline=v||undefined;save();render()}
+function goalAchieved(){const g=curG();g.achieved=!g.achieved;save();render()}
 function lvlAdd(){const L=curG().levels,n={label:'',text:''};if(L.length>=2)L.splice(L.length-1,0,n);else L.push(n);save();render()}
 function lvlMove(i,d){const L=curG().levels,j=i+d;if(j<0||j>=L.length)return;[L[i],L[j]]=[L[j],L[i]];save();render()}
 async function lvlDel(i){const L=curG().levels;if(L.length<=1){dlg({title:'Mantenha pelo menos um nível',cancel:null});return}const empty=!L[i].text.trim()&&!L[i].label.trim();if(empty||await dlg({title:'Remover este nível?',text:'O que está escrito nele será apagado.',ok:'Remover'})){L.splice(i,1);save();render()}}
@@ -463,17 +529,20 @@ function metasBody(){const F=FS();
   <button class="pick-row" onclick="goalNew('custom')"><span class="ck"></span><span>Totalmente personalizada<small>Você cria os níveis e os nomes: 2 anos, fim do semestre, 6 meses, o que fizer sentido.</small></span></button>`;
  if(!gid){let h=`<p class="lead">Poucas metas, escolhidas de propósito. Cada uma tem uma trilha do sonho até hoje, e o último nível de cada uma vira sugestão para a sua única coisa.</p><button class="btn" onclick="goalStart()">Nova meta</button>`;
   const gs=goalsSorted();
-  if(gs.length)h+=sh('Suas metas',gs.length)+gs.map(g=>`<button class="lrow" onclick="goalOpen('${g.id}')"><span style="flex:1;min-width:0">${esc(g.title||'Sem título')}${g.focus?'<span class="tag">em foco</span>':''}<small>${stepText(g)?esc(g.levels[g.levels.length-1].label||'Hoje')+': '+esc(stepText(g)):'Sem passo para hoje'}</small></span><span class="vd">Abrir</span></button>`).join('');
+  if(gs.length)h+=sh('Suas metas',gs.length)+gs.map(g=>`<button class="lrow" onclick="goalOpen('${g.id}')"><span style="flex:1;min-width:0">${esc(g.title||'Sem título')}${g.focus?'<span class="tag">em foco</span>':''}${g.achieved?'<span class="tag inv">atingida</span>':''}<small>${stepText(g)?esc(g.levels[g.levels.length-1].label||'Hoje')+': '+esc(stepText(g)):'Sem passo para hoje'}</small>${g.deadline&&!g.achieved?`<small>Prazo ${dm(g.deadline)} · ${countText(daysTo(g.deadline))}</small>`:''}</span><span class="vd">Abrir</span></button>`).join('');
   if(gs.length>3)h+=`<p class="meta" style="margin:14px 0 0">Você tem ${gs.length} metas. Poucas metas, mais foco: considere marcar uma como "em foco".</p>`;
   return h}
  const g=curG();if(!g){gid=null;return metasBody()}
+ const dlInfo=g=>{if(!g.deadline||g.achieved)return '';const n=daysTo(g.deadline),tot=Math.max(1,Math.round((new Date(g.deadline+'T12:00')-new Date((g.created||today())+'T12:00'))/864e5)),el=Math.round((new Date(today()+'T12:00')-new Date((g.created||today())+'T12:00'))/864e5),pc=Math.round(Math.min(100,Math.max(0,el/tot*100)));return `<div style="margin:4px 0 6px"><div class="bar" style="margin-top:10px"><i style="width:${pc}%"></i></div><p class="meta" style="margin:0"><b>${countText(n)}</b> · ${pc}% do tempo já passou</p></div>`};
  const L=g.levels,custom=g.mode==='custom',lastLab=(L[L.length-1]||{}).label||'Hoje';
+ const dtRow=(i,l)=>`<div class="dtr"><span class="vd">Data (opcional)</span><input type="date" class="dt" value="${l.date||''}" onchange="setLvl(${i},'date',this.value)"></div>`;
  const lad=L.map((l,i)=>{const last=i===L.length-1;
-  if(!custom){const hint=SUGL[i]?SUGL[i][1]:'';return `<div class="field ${last?'last':''}"><label>${esc(l.label)}</label><small>${hint?hint+(last?'':' ')+(last?'':'Opcional.'):'Opcional.'}</small><textarea rows="1" placeholder="${esc(CG[i]||'')}" oninput="setLvl(${i},'text',this.value)" autocomplete="off">${esc(l.text)}</textarea></div>`}
-  return `<div class="field ${last?'last':''}"><div class="lvr"><textarea class="lvn" rows="1" placeholder="${esc(px(['Em 2 anos','Fim do semestre','Em 6 meses'],i))}" oninput="setLvl(${i},'label',this.value)" autocomplete="off">${esc(l.label)}</textarea><div class="acts"><button class="mini q" onclick="lvlMove(${i},-1)" aria-label="Subir" ${i===0?'disabled':''}>↑</button><button class="mini q" onclick="lvlMove(${i},1)" aria-label="Descer" ${last?'disabled':''}>↓</button><button class="mini q" onclick="lvlDel(${i})" aria-label="Remover">×</button></div></div><textarea rows="1" placeholder="O que acontece neste nível?" oninput="setLvl(${i},'text',this.value)" autocomplete="off">${esc(l.text)}</textarea></div>`}).join('');
+  if(!custom){const hint=SUGL[i]?SUGL[i][1]:'';return `<div class="field ${last?'last':''}"><label>${esc(l.label)}</label><small>${hint?hint+(last?'':' ')+(last?'':'Opcional.'):'Opcional.'}</small><textarea rows="1" placeholder="${esc(CG[i]||'')}" oninput="setLvl(${i},'text',this.value)" autocomplete="off">${esc(l.text)}</textarea>${dtRow(i,l)}</div>`}
+  return `<div class="field ${last?'last':''}"><div class="lvr"><textarea class="lvn" rows="1" placeholder="${esc(px(['Em 2 anos','Fim do semestre','Em 6 meses'],i))}" oninput="setLvl(${i},'label',this.value)" autocomplete="off">${esc(l.label)}</textarea><div class="acts"><button class="mini q" onclick="lvlMove(${i},-1)" aria-label="Subir" ${i===0?'disabled':''}>↑</button><button class="mini q" onclick="lvlMove(${i},1)" aria-label="Descer" ${last?'disabled':''}>↓</button><button class="mini q" onclick="lvlDel(${i})" aria-label="Remover">×</button></div></div><textarea rows="1" placeholder="O que acontece neste nível?" oninput="setLvl(${i},'text',this.value)" autocomplete="off">${esc(l.text)}</textarea>${dtRow(i,l)}</div>`}).join('');
  return `<button class="link" style="margin:0 0 20px" onclick="goalBack()">← Minhas metas</button>
   <div class="field" style="padding-top:0"><label>Nome da meta<small>Ex.: Carreira, Saúde, Relacionamento.</small></label><textarea rows="1" placeholder="${px(['Carreira','Saúde','Estudos'])}" oninput="setG('title',this.value)" autocomplete="off">${esc(g.title)}</textarea></div>
-  <div class="opts" style="margin:14px 0 4px"><button class="mini ${g.focus?'fill':''}" onclick="goalFocus()">${g.focus?'Em foco':'Marcar como em foco'}</button></div>
+  <div class="opts" style="margin:14px 0 4px"><button class="mini ${g.focus?'fill':''}" onclick="goalFocus()">${g.focus?'Em foco':'Marcar como em foco'}</button><button class="mini ${g.achieved?'fill':''}" onclick="goalAchieved()">${g.achieved?'Meta atingida':'Marcar como atingida'}</button></div>
+  <div class="field"><label>Prazo final<small>A data em que você quer atingir esta meta. Opcional.</small></label><input type="date" class="dt" value="${g.deadline||''}" onchange="setDeadline(this.value)"></div>${dlInfo(g)}
   <p class="meta" style="margin:16px 0 0">${custom?'Monte a trilha do jeito que fizer sentido: dê nome aos níveis e organize a ordem.':'Desça do sonho até hoje. Em cada nível pergunte: qual a única coisa que devo fazer?'}</p><div class="ladder">${lad}</div>
   <p class="meta" style="margin:12px 0 0">O último nível ("${esc(lastLab)}") vira sugestão para a sua única coisa.</p>
   <div class="opts" style="margin:14px 0 0">${custom?'<button class="mini" onclick="lvlAdd()">+ Adicionar nível</button>':'<button class="link" style="margin:0" onclick="goalCustomize()">Personalizar esta trilha</button>'}</div>
