@@ -118,6 +118,7 @@ details p{margin:10px 0 0;color:var(--mut);font-size:13.5px;line-height:1.8}deta
 .tabs button.on{background:var(--fg);color:var(--bg)}
 .side-brand,.tabs .side-theme,.tabs .side-guide{display:none}
 .wrap{width:100%}
+.rv{padding:16px 0;border-bottom:1px solid var(--hair)}.blk .rv:last-of-type{border-bottom:0}
 .bigpct{font:400 clamp(96px,30vw,150px)/.9 var(--serif);letter-spacing:-.05em;margin:6px 0 4px}.bigpct span{font-size:.4em;letter-spacing:0;margin-left:2px;color:var(--mut)}
 .tug{display:flex;height:16px;border:1px solid var(--fg)}.tug .p{background:var(--fg);display:block}.tug .c{display:block;background:repeating-linear-gradient(45deg,transparent,transparent 3px,var(--fg) 3px,var(--fg) 4px)}
 .pc2{font:400 34px/1 var(--serif);letter-spacing:-.02em}
@@ -345,13 +346,26 @@ function habRow(x){const good=x.type==='good',st=x.log[today()],op=openId===x.id
   ${st==='slip'&&x.penalty?`<div class="sub">Seu combinado: <b style="color:var(--fg);font-weight:500">${esc(x.penalty)}</b></div>`:''}</div>
   <button class="dots" onclick="tog('${x.id}')" aria-label="Opções">⋯</button>
   ${op?`<div style="flex:1 1 100%;margin:0 0 4px 56px"><div class="opts" style="margin-top:0">${good?'':`<button class="mini" onclick="slip('${x.id}')">${st==='slip'?'Desfazer recaída':'Registrar recaída'}</button>`}<button class="mini" onclick="skipH('${x.id}')">${st==='skip'?'Desfazer pulo':'Pular hoje'}</button><button class="mini" onclick="freqDlg('${x.id}')">Frequência</button><button class="mini q" onclick="del('${x.id}')">Apagar</button></div><div class="sysd">${det.map(y=>`<b>${y[0]}</b> — ${esc(y[1])}`).join('<br>')}</div></div>`:''}</div>`}
+// ---- revisão dos dias anteriores (hábitos sem marcação)
+function pendingReview(){const out=[];for(let i=1;i<=3;i++){const d=ago(i);for(const h of S.habits){const f=fq(h);if(f.m==='week'||f.m==='event')continue;if(d<h.created||!sched(h,d))continue;if(h.log[d]===undefined)out.push({h,d})}}return out}
+const dayLabel=d=>d===ago(1)?'Ontem':d===ago(2)?'Anteontem':new Date(d+'T12:00').toLocaleDateString('pt-BR',{weekday:'long'});
+function rvAns(id,d,v){const h=S.habits.find(x=>x.id===id);h.log[d]=v==='done'?'done':v==='skip'?'skip':(h.type==='good'?'miss':'slip');save();if(!pendingReview().length)go('hoje');else render()}
+function rvAll(){pendingReview().forEach(({h,d})=>{h.log[d]='done'});save();go('hoje')}
+function rvLater(){S.revSkip=today();save();go('hoje')}
+function rvBanner(){const n=pendingReview().length;return n?`<div class="nudge" style="margin:0 0 18px"><p class="meta" style="margin:0 0 10px"><b>${n} hábito${n>1?'s':''} de dias anteriores sem resposta.</b> Se você fez e não deu para marcar, confirme.</p><button class="btn sm" onclick="view='revisao';render()">Responder agora</button></div>`:''}
+function vRevisao(){const P=pendingReview();
+ if(!P.length)return hdr()+`<p class="eyebrow">Revisão</p><h1>Tudo <em>em dia.</em></h1><button class="btn" onclick="go('hoje')">Ir para Hoje</button>`;
+ const days=[...new Set(P.map(x=>x.d))];
+ let h=hdr()+`<p class="eyebrow">Revisão</p><h1>Como foram os <em>últimos dias?</em></h1><p class="lead">Se você fez o hábito mas chegou tarde e não deu para marcar, confirme aqui.</p><div class="pair" style="grid-template-columns:1fr;margin:0 0 6px"><button class="btn" onclick="rvAll()">Marcar todos como feitos</button></div>`;
+ days.forEach(d=>{h+=sh(dayLabel(d),d.slice(8)+'/'+d.slice(5,7))+P.filter(x=>x.d===d).map(({h:x})=>{const g=x.type==='good';return `<div class="rv"><div style="font:400 24px/1.15 var(--serif)">${esc(x.name)}</div><div style="color:var(--mut);font-size:13.5px;margin:2px 0 10px">${g?'Você fez esse hábito?':'Você resistiu a esse hábito?'}</div><div class="opts" style="margin:0"><button class="mini fill" onclick="rvAns('${x.id}','${d}','done')">${g?'Sim, fiz':'Sim, resisti'}</button><button class="mini" onclick="rvAns('${x.id}','${d}','no')">${g?'Não fiz':'Não, cedi'}</button><button class="mini q" onclick="rvAns('${x.id}','${d}','skip')">Pular</button></div></div>`}).join('')});
+ return h+`<div class="pair out" style="grid-template-columns:1fr;margin-top:22px"><button class="btn ghost" onclick="rvLater()">Responder depois</button></div>`}
 function vHoje(){
  const hs=S.habits.filter(visH),A=FS().audit,p=principal(),t0=today();
  const vis=A.filter(a=>a!==p&&(!a.date||a.date<=t0)&&(!a.done||a.doneOn===t0)).sort((x,y)=>y.lv-x.lv||(x.done?1:0)-(y.done?1:0));
  const imp=vis.filter(a=>a.lv>=1),rest=vis.filter(a=>a.lv===0);
  const dn=hs.filter(h=>h.log[t0]==='done').length+vis.filter(a=>a.done).length+(p&&p.done?1:0),tot=hs.length+vis.length+(p?1:0);
  const nImp=A.filter(a=>a.lv>=1&&!a.done).length,nAll=A.filter(a=>!a.done).length,nSch=A.filter(a=>!a.done&&a.date&&a.date>t0).length;
- let h=hdr()+`<p class="eyebrow">${new Date().toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'})}</p><h1>Seu <em>dia.</em></h1>${tot?`<p class="meta" style="margin:-4px 0 22px"><b>${dn}</b> de ${tot} concluídos</p>`:'<div style="height:10px"></div>'}`+oneBlock()+focoSection();
+ let h=hdr()+`<p class="eyebrow">${new Date().toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'})}</p><h1>Seu <em>dia.</em></h1>${tot?`<p class="meta" style="margin:-4px 0 22px"><b>${dn}</b> de ${tot} concluídos</p>`:'<div style="height:10px"></div>'}`+rvBanner()+oneBlock()+focoSection();
  h+=sh('Tarefas',`${vis.length?vis.filter(a=>a.done).length+'/'+vis.length+' · ':''}<button class="link" style="margin:0;color:var(--fg);border-color:var(--fg)" onclick="pzStart()">Priorizar</button>`)+
   `<div class="addrow"><textarea id="au" rows="1" placeholder="Nova tarefa" autocomplete="off" onkeydown="if(event.key==='Enter')addTask()"></textarea><button class="plus" onclick="addTask()" aria-label="Adicionar">+</button></div>`;
  if(nSch)h+=`<p class="meta" style="margin:10px 0 0">${nSch} tarefa${nSch>1?'s':''} agendada${nSch>1?'s':''} para os próximos dias. <button class="link" style="margin:0" onclick="go('agenda')">Abrir agenda</button></p>`;
@@ -665,9 +679,12 @@ function group(){const w=document.querySelector('#app .wrap');if(!w)return;let c
   else if(cur&&(cur.dataset.k==='s'||isF))cur.appendChild(el);
   else cur=null}}
 function render(){y0=scrollY;const same=view===lastView;lastView=view;nav();
- $('#app').innerHTML='<div class="wrap">'+{hoje:vHoje,agenda:vAgenda,metas:vMetas,novo:vNovo,priorizar:vPriorizar,prog:vProg,aprender:vAprender}[view]()+'</div>';
+ $('#app').innerHTML='<div class="wrap">'+{hoje:vHoje,revisao:vRevisao,agenda:vAgenda,metas:vMetas,novo:vNovo,priorizar:vPriorizar,prog:vProg,aprender:vAprender}[view]()+'</div>';
  if(view==='novo'&&nh)for(const k in draft){const el=document.getElementById(k);if(el)el.value=draft[k]}
  group();document.querySelectorAll('#app textarea').forEach(fit);window.scrollTo(0,same?y0:0)}
+let lastToday=today();
+if(pendingReview().length&&S.revSkip!==today())view='revisao';
+addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&today()!==lastToday){lastToday=today();if(view==='hoje'&&pendingReview().length&&S.revSkip!==today())view='revisao';render()}});
 render();
 if('serviceWorker' in navigator&&/^https?:/.test(location.protocol))addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 </script></body></html>
